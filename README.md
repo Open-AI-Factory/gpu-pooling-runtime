@@ -41,7 +41,7 @@ Succeeded    ready=true response=OK  agent reconnected, isolation values matched
 
 Aborted      reason=… previous=…
   failure before change → previous=Kept     (InvalidSpec / InvalidAction / WorkloadNotFound / InsufficientResources /
-                                             NoFeasiblePlan / AdapterRejected / PreparationTimeout / DuplicateRequest)
+                                             NoFeasiblePlan / AdapterRejected / PreparationTimeout / CheckpointInvalid / DuplicateRequest)
   failure after change  → previous=Restored (ReconfigureFailed, previous configuration restored) / Lost (restore failed)
 ```
 
