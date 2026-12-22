@@ -32,7 +32,7 @@ step() {
       wait_pr
       run "kubectl get planrequest train-plan" ;;
   B)  note "캡처 B: 실행 요구사항 분석·병렬화 후보 (자원 풀 토폴로지 요약 기준, 특정 GPU·노드는 고르지 않음, 규칙 기반 선정)"
-      note "GPU 수는 요청의 고정 입력 (analyzed=false, 자동 산정은 미구현)"
+      note "GPU 수는 요청의 고정 입력 (analyzed=false)"
       run "kubectl get planrequest train-plan -o jsonpath='{.status.gpuCount}'"
       run "kubectl get planrequest train-plan -o jsonpath='{.status.topology}'"
       run "kubectl get planrequest train-plan -o jsonpath='nodes={.status.workers.nodes} gpusPerNode={.status.workers.gpusPerNode} (from {.status.workers.gpusPerNodeSource})'"

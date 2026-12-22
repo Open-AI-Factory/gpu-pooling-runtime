@@ -31,7 +31,7 @@ Final selection and binding are done by the scheduler (KAI / Kubernetes DRA). Bi
 | ├ `allocator.py` | Candidate generation · virtual allocation · ΔFrag |
 | └ `topology.py` | GPU topology evaluation (GPU link · NUMA · NIC as separate axes) + TopologyPolicy |
 | `engine/poolctl/interface/` | Scheduler-facing types · wire serialization · PoolManager |
-| `engine/poolctl/adapters/` | Mock scheduler and DRA (ResourceClaim) adapters; `external.py` is a placeholder |
+| `engine/poolctl/adapters/` | Mock scheduler and DRA (ResourceClaim) adapters |
 | `engine/poolctl/sources.py` | Resource collection (kubectl · nvidia-smi · ResourceSlice) |
 | `engine/demo_*.py` | Step-by-step demos (E2E, sharing admission, topology, automatic ResourceClaim generation) |
 
