@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gpu-pool-system
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gpu-resource-pool-observer
+  namespace: gpu-pool-system
+  labels:
+    app.kubernetes.io/name: gpu-resource-pool-observer
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: gpu-resource-pool-observer
+  labels:
+    app.kubernetes.io/name: gpu-resource-pool-observer
+rules:
+- apiGroups:
+  - ''
+  resources:
+  - nodes
+  - pods
+  verbs:
+  - list
+- apiGroups:
+  - resource.k8s.io
+  resources:
+  - resourceslices
+  - resourceclaims
+  verbs:
+  - list
+- apiGroups:
+  - kai.resources
+  resourceNames:
+  - default
+  resources:
+  - nodepools
+  verbs:
+  - get
+- apiGroups:
+  - gpu.platform.io
+  resourceNames:
+  - gpu-pool
+  resources:
+  - gpuresourcepools
+  verbs:
+  - get
+- apiGroups:
+  - gpu.platform.io
+  resourceNames:
+  - gpu-pool
+  resources:
+  - gpuresourcepools/status
+  verbs:
+  - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: gpu-resource-pool-observer
+  labels:
+    app.kubernetes.io/name: gpu-resource-pool-observer
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: gpu-resource-pool-observer
+subjects:
+- kind: ServiceAccount
+  name: gpu-resource-pool-observer
+  namespace: gpu-pool-system

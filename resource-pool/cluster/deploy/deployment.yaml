@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-resource-pool-observer
+  namespace: gpu-pool-system
+  labels:
+    app.kubernetes.io/name: gpu-resource-pool-observer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gpu-resource-pool-observer
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: gpu-resource-pool-observer
+    spec:
+      containers:
+      - command:
+        - python3
+        - -B
+        - -u
+        - /app/observer.py
+        env:
+        - name: PROMETHEUS_URL
+          value: http://ai-monitoring-prometheus.monitoring.svc:9090
+        - name: PYTHONDONTWRITEBYTECODE
+          value: '1'
+        image: docker.io/library/python@sha256:782412e85d0f0984994c290652577d4018aff08145c85b262bb63dc0c7522254
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          exec:
+            command:
+            - python3
+            - -c
+            - import os,time; assert time.time()-os.stat('/tmp/alive').st_mtime <
+              90
+          failureThreshold: 3
+          initialDelaySeconds: 20
+          periodSeconds: 15
+          successThreshold: 1
+          timeoutSeconds: 3
+        name: observer
+        readinessProbe:
+          exec:
+            command:
+            - python3
+            - -c
+            - import os,time; assert time.time()-os.stat('/tmp/fresh').st_mtime <
+              60
+          failureThreshold: 3
+          initialDelaySeconds: 20
+          periodSeconds: 15
+          successThreshold: 1
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: 200m
+            memory: 256Mi
+          requests:
+            cpu: 20m
+            memory: 64Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - mountPath: /app
+          name: code
+          readOnly: true
+        - mountPath: /tmp
+          name: tmp
+      restartPolicy: Always
+      securityContext:
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccount: gpu-resource-pool-observer
+      serviceAccountName: gpu-resource-pool-observer
+      volumes:
+      - configMap:
+          defaultMode: 420
+          name: gpu-resource-pool-observer-code
+        name: code
+      - emptyDir:
+          sizeLimit: 16Mi
+        name: tmp

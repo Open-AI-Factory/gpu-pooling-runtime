@@ -1,0 +1,40 @@
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaim
+metadata: {name: p2p-bandwidth-claim, namespace: default}
+spec:
+  devices:
+    requests:
+    - name: gpus
+      exactly:
+        deviceClassName: gpu.nvidia.com
+        allocationMode: ExactCount
+        count: 2
+        selectors:
+        - cel:
+            expression: 'device.attributes["gpu.nvidia.com"].productName == "NVIDIA RTX A6000"'
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: p2p-bandwidth, namespace: default}
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 1800
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector: {kubernetes.io/hostname: gpu-node-a}
+      resourceClaims: [{name: g, resourceClaimName: p2p-bandwidth-claim}]
+      volumes: [{name: src, configMap: {name: p2p-src}}]
+      containers:
+      - name: t
+        image: nvcr.io/nvidia/cuda:12.6.0-devel-ubuntu22.04
+        command: ["bash","-lc"]
+        args:
+        - |
+          set -e
+          echo "--- 이 컨테이너가 받은 GPU ---"
+          nvidia-smi --query-gpu=index,uuid,name --format=csv,noheader
+          echo
+          nvcc -O2 -o /tmp/p2p /src/p2p_bandwidth.cu && /tmp/p2p
+        volumeMounts: [{name: src, mountPath: /src}]
+        resources: {claims: [{name: g}]}

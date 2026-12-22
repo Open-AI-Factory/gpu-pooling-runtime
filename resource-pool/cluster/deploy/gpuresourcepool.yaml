@@ -1,0 +1,9 @@
+apiVersion: gpu.platform.io/v1alpha1
+kind: GpuResourcePool
+metadata:
+  name: gpu-pool
+  labels:
+    app.kubernetes.io/name: gpu-resource-pool-observer
+spec:
+  nodePoolRef:
+    name: default

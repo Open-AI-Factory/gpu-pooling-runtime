@@ -1,0 +1,17 @@
+apiVersion: batch/v1
+kind: Job
+metadata: {name: p2p-bandwidth, namespace: default}
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 1800
+  template:
+    spec:
+      restartPolicy: Never
+      nodeSelector: {kubernetes.io/hostname: gpu-node-a}
+      volumes: [{name: src, configMap: {name: p2p-src}}]
+      containers:
+      - name: t
+        image: nvcr.io/nvidia/cuda:12.6.0-devel-ubuntu22.04
+        command: ["bash","-lc","nvcc -O2 -o /tmp/p2p /src/p2p_bandwidth.cu && /tmp/p2p"]
+        volumeMounts: [{name: src, mountPath: /src}]
+        resources: {limits: {nvidia.com/gpu: 2}}
