@@ -1,6 +1,6 @@
 # GPU Resource Pool
 
-Two separate implementations of the logical GPU resource pool. They share the same concepts but do not call each other.
+Two components of the logical GPU resource pool, each running on its own input.
 
 | Part | Purpose | Main input | Main output |
 |---|---|---|---|
@@ -16,12 +16,11 @@ Final selection and binding are done by the scheduler (KAI / Kubernetes DRA). Bi
 |---|---|---|
 | Collection | `cluster/observer.py`, `engine/poolctl/sources.py` | Implemented |
 | Common model | `engine/poolctl/core/model.py`, `cluster/pool_inventory.py` | Implemented for NVIDIA GPUs |
-| Topology | `engine/poolctl/core/topology.py` | Initial implementation (NVLink / PCIe / NUMA / NIC) |
+| Topology | `engine/poolctl/core/topology.py` | Implemented (NVLink / PCIe / NUMA / NIC) |
 | Candidates and exclusion reasons | `engine/poolctl/core/allocator.py`, `cluster/reservation.py` (`candidates`) | Implemented |
 | Fragmentation (ΔFrag) | `engine/poolctl/core/allocator.py` | Implemented |
 | Reservation | `cluster/reservation.py`, `reservation_contract.py`, `reservation_status.py` | Exclusive GPU / MIG DRA reservation |
 | GPU memory accounting | `cluster/gpu_memory_budget.py` | Read-only |
-| Partition change cost | — | Not implemented |
 
 ## Engine
 
@@ -94,11 +93,11 @@ python3 decision_cli.py <pod>            # KAI decision record for a Pod
 
 `reservation.py` checks the target cluster before any action. Copy `cluster.example.json` to `cluster.json` and fill in the UIDs and spec digests of the target cluster objects. Mutating actions (`reserve`, `start`, `cancel`, `cleanup`) require `--execute`.
 
-## Current status and follow-up
+## Scope
 
 - The runtime engine (`src/grp_runtime/pool.py`) reads exported `GpuResourcePool` status from the cluster components.
-- The engine and the cluster components are not connected. Using the `GpuResourcePool` status (assignment, owners, reservations, node flags) as engine input, and handing engine candidates to reservations, are follow-up work.
-- The pool status does not include NVLink / NUMA / NIC information; topology evaluation uses the engine's own collection.
+- The engine runs on ResourceSlices and its own topology collection (`nvidia-smi topo`).
+- The cluster components maintain the `GpuResourcePool` status and operate reservations from it.
 
 ## Experiments
 

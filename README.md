@@ -10,17 +10,17 @@ GPU resource pooling and runtime engine prototypes for AI workloads on Kubernete
 
 See [`resource-pool/README.md`](resource-pool/README.md) for the resource pool parts.
 
-### How the parts are connected today
+### How the parts work together
 
 ```
 GpuResourcePool status ──(exported snapshot, load_pool)──► runtime engine planner
   (resource-pool/cluster)                                   (src/grp_runtime/pool.py)
 
-resource-pool/engine  ── not connected to the two above
+ResourceSlices ──► resource-pool/engine (candidates, ΔFrag, topology evaluation)
 ```
 
 - The runtime engine reads an exported `GpuResourcePool` object through `load_pool()` in `pool.py`. Devices with node flags or without an unassigned unit are excluded, the pool version is derived from `status.sourceVersions`, and an expired status is rejected (`PoolSnapshotStale`).
-- The resource pool engine and the cluster components are separate implementations. The engine reads ResourceSlices directly and does not use the `GpuResourcePool` status, and the cluster components do not call the engine. Feeding the pool status into the engine is follow-up work.
+- The resource pool engine runs standalone on ResourceSlices, and the cluster components maintain the `GpuResourcePool` status used by the runtime engine planner.
 - Placement is decided by the KAI scheduler. Bin-packing scores are computed by KAI; the cluster components only record KAI decisions.
 
 ## Runtime engine
