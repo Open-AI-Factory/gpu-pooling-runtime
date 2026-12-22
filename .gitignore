@@ -7,3 +7,6 @@ __pycache__/
 !/README.md
 mock/observed-*.yaml
 scenarios/plan-request/pr-observed-*.yaml
+
+!/resource-pool/README.md
+resource-pool/cluster/cluster.json

@@ -1,0 +1,296 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: gpuresourcepools.gpu.platform.io
+  labels:
+    app.kubernetes.io/name: gpu-resource-pool-observer
+spec:
+  conversion:
+    strategy: None
+  group: gpu.platform.io
+  names:
+    kind: GpuResourcePool
+    listKind: GpuResourcePoolList
+    plural: gpuresourcepools
+    shortNames:
+    - grp
+    singular: gpuresourcepool
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.nodePoolRef.name
+      name: NodePool
+      type: string
+    - jsonPath: .status.nodeCount
+      name: Nodes
+      type: integer
+    - jsonPath: .status.gpuNodeCount
+      name: GPU-Nodes
+      type: integer
+    - jsonPath: .status.summary.units
+      name: Units
+      type: integer
+    - jsonPath: .status.summary.assigned
+      name: Assigned
+      type: integer
+    - jsonPath: .status.summary.unassigned
+      name: Unassigned
+      type: integer
+    - jsonPath: .status.reservationSummary.reserved
+      name: Reserved
+      type: integer
+    - jsonPath: .status.reservationSummary.running
+      name: Running
+      type: integer
+    - jsonPath: .status.summary.unknown
+      name: Unknown
+      type: integer
+    - jsonPath: .status.phase
+      name: State
+      type: string
+    - jsonPath: .status.observedAt
+      name: Observed
+      type: date
+    - jsonPath: .status.validUntil
+      name: Valid-Until
+      priority: 1
+      type: string
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          spec:
+            properties:
+              nodePoolRef:
+                properties:
+                  name:
+                    enum:
+                    - default
+                    type: string
+                  uid:
+                    minLength: 1
+                    type: string
+                required:
+                - name
+                - uid
+                type: object
+                x-kubernetes-validations:
+                - message: NodePool reference is immutable
+                  rule: self == oldSelf
+            required:
+            - nodePoolRef
+            type: object
+          status:
+            properties:
+              atomicSnapshot:
+                type: boolean
+              collectionStartedAt:
+                format: date-time
+                nullable: true
+                type: string
+              errorCode:
+                type: string
+              gpuNodeCount:
+                minimum: 0
+                type: integer
+              lastAttemptAt:
+                format: date-time
+                nullable: true
+                type: string
+              lastSuccessfulObservationAt:
+                format: date-time
+                nullable: true
+                type: string
+              nodeCount:
+                minimum: 0
+                type: integer
+              observedAt:
+                format: date-time
+                nullable: true
+                type: string
+              observedGeneration:
+                minimum: 0
+                type: integer
+              phase:
+                enum:
+                - Observed
+                - Partial
+                - Unknown
+                type: string
+              reservationState:
+                enum:
+                - NotCollected
+                - Observed
+                - Unknown
+                type: string
+              reservationSummary:
+                properties:
+                  releasing:
+                    minimum: 0
+                    type: integer
+                  reserved:
+                    minimum: 0
+                    type: integer
+                  running:
+                    minimum: 0
+                    type: integer
+                  unknown:
+                    minimum: 0
+                    type: integer
+                required:
+                - reserved
+                - running
+                - releasing
+                - unknown
+                type: object
+              reservations:
+                items:
+                  properties:
+                    apiAllocation:
+                      nullable: true
+                      type: string
+                    capacity:
+                      nullable: true
+                      type: string
+                    claimName:
+                      nullable: true
+                      type: string
+                    claimUid:
+                      nullable: true
+                      type: string
+                    deviceType:
+                      nullable: true
+                      type: string
+                    driverRelease:
+                      nullable: true
+                      type: string
+                    expiresAt:
+                      nullable: true
+                      type: string
+                    migProfile:
+                      nullable: true
+                      type: string
+                    name:
+                      nullable: true
+                      type: string
+                    namespace:
+                      nullable: true
+                      type: string
+                    node:
+                      nullable: true
+                      type: string
+                    parentUuid:
+                      nullable: true
+                      type: string
+                    phase:
+                      nullable: true
+                      type: string
+                    podUid:
+                      nullable: true
+                      type: string
+                    reason:
+                      nullable: true
+                      type: string
+                    requestKind:
+                      nullable: true
+                      type: string
+                    uuid:
+                      nullable: true
+                      type: string
+                  type: object
+                maxItems: 200
+                type: array
+              resources:
+                items:
+                  properties:
+                    assigned:
+                      minimum: 0
+                      nullable: true
+                      type: integer
+                    capacity:
+                      type: string
+                    deviceType:
+                      type: string
+                    freeGiB:
+                      nullable: true
+                      type: number
+                    migProfile:
+                      nullable: true
+                      type: string
+                    model:
+                      type: string
+                    node:
+                      type: string
+                    nodeFlags:
+                      items:
+                        type: string
+                      type: array
+                    note:
+                      type: string
+                    owner:
+                      items:
+                        type: string
+                      type: array
+                    parentUuid:
+                      nullable: true
+                      type: string
+                    path:
+                      type: string
+                    resource:
+                      type: string
+                    unassigned:
+                      minimum: 0
+                      nullable: true
+                      type: integer
+                    units:
+                      minimum: 0
+                      type: integer
+                    usedGiB:
+                      nullable: true
+                      type: number
+                    uuid:
+                      nullable: true
+                      type: string
+                  type: object
+                maxItems: 4096
+                type: array
+              sourceVersions:
+                additionalProperties:
+                  type: string
+                type: object
+              summary:
+                properties:
+                  assigned:
+                    minimum: 0
+                    type: integer
+                  unassigned:
+                    minimum: 0
+                    type: integer
+                  units:
+                    minimum: 0
+                    type: integer
+                  unknown:
+                    minimum: 0
+                    type: integer
+                required:
+                - units
+                - assigned
+                - unassigned
+                - unknown
+                type: object
+              validUntil:
+                format: date-time
+                nullable: true
+                type: string
+              warnings:
+                items:
+                  type: string
+                type: array
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

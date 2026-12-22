@@ -1,0 +1,13 @@
+{
+  "clusterUid": "",
+  "poolUid": "",
+  "queueUid": "",
+  "templateUid": "",
+  "templateSpecSha": "",
+  "migTemplateUid": "",
+  "migTemplateSpecSha": "",
+  "computeTemplateUid": "",
+  "computeTemplateSpecSha": "",
+  "computeDeviceClassUid": "",
+  "computeDeviceClassSpecSha": ""
+}

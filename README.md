@@ -1,4 +1,29 @@
-# GRP Runtime Engine Controller
+# GPU Pooling Runtime
+
+GPU resource pooling and runtime engine prototypes for AI workloads on Kubernetes GPU clusters.
+
+| Part | Path | Role | Status |
+|---|---|---|---|
+| Resource pool engine | [`resource-pool/engine/`](resource-pool/engine/) | Logical GPU model (physical GPU and MIG), candidate generation with exclusion reasons, fragmentation (ΔFrag) and topology evaluation | Prototype, demos on mock and real clusters |
+| Resource pool cluster components | [`resource-pool/cluster/`](resource-pool/cluster/) | In-cluster observer that maintains the `GpuResourcePool` status, read-only consoles, KAI decision records and exclusive DRA reservation console | Running prototype on a test cluster |
+| Runtime engine | `src/grp_runtime/` | Execution plans for training workloads and GPU reconfiguration while they run (Safe Point → checkpoint → restart → resume) | Prototype |
+
+See [`resource-pool/README.md`](resource-pool/README.md) for the resource pool parts.
+
+### How the parts are connected today
+
+```
+GpuResourcePool status ──(exported snapshot, load_pool)──► runtime engine planner
+  (resource-pool/cluster)                                   (src/grp_runtime/pool.py)
+
+resource-pool/engine  ── not connected to the two above
+```
+
+- The runtime engine reads an exported `GpuResourcePool` object through `load_pool()` in `pool.py`. Devices with node flags or without an unassigned unit are excluded, the pool version is derived from `status.sourceVersions`, and an expired status is rejected (`PoolSnapshotStale`).
+- The resource pool engine and the cluster components are separate implementations. The engine reads ResourceSlices directly and does not use the `GpuResourcePool` status, and the cluster components do not call the engine. Feeding the pool status into the engine is follow-up work.
+- Placement is decided by the KAI scheduler. Bin-packing scores are computed by KAI; the cluster components only record KAI decisions.
+
+## Runtime engine
 
 A runtime engine control prototype that changes the GPU configuration of a training workload while it is running.
 It takes an execution request through **ExecutionPlan generation → placement → execution**, and when a RuntimeAction arrives it handles
@@ -11,7 +36,7 @@ It takes an execution request through **ExecutionPlan generation → placement �
 | Adapter Manager · Registry | `adapters/__init__.py` (capability declaration, adapter selection) |
 | Runtime Adapter | `adapters/` mock · local (single process) · torchrun (multi-process) · k8s (rank Pods) |
 | Runtime Agent | `agent/hook.py` (hook added to training code), `agent/channel.py` (file · ConfigMap channel) |
-| Resource pool integration | `pool.py` (candidate · snapshot interface + mock) |
+| Resource pool interface | `pool.py` (candidate · snapshot interface, mock snapshots and exported `GpuResourcePool` status) |
 | Service recovery | `recovery/` (partial reconfiguration based on a component dependency graph) |
 | CLI | `cli.py` (`run` / `plan`), `keticti.py` (`runtime agents/watch`, `plan create/request`, `quota set`) |
 
@@ -19,6 +44,7 @@ It takes an execution request through **ExecutionPlan generation → placement �
 
 | Directory | Description |
 |---|---|
+| `resource-pool/` | Resource pool engine, cluster components and topology experiments |
 | `src/grp_runtime/` | Source code |
 | `scenarios/runtime-action/` | RuntimeAction scenarios (scale down · scale up · deadline exceeded · reconfiguration failure · no feasible plan) |
 | `scenarios/execution-plan/` | ExecutionPlan examples |
@@ -139,3 +165,7 @@ python -m grp_runtime recover       scenarios/recovery/rr-detector-runtime.yaml 
 python -m grp_runtime recover-bench scenarios/recovery/svc-mlp-serve-local.yaml
 python -m grp_runtime svc-stop      scenarios/recovery/svc-mlp-serve-local.yaml
 ```
+
+## Performance evaluation
+
+Performance indicators (for example, cluster throughput improvement) were measured separately with an evaluation tool that runs a baseline configuration and a configuration with KETI modules applied under the same workloads and compares the results. The evaluation tool, the module versions used at measurement time and the measurement records are managed outside this repository.
