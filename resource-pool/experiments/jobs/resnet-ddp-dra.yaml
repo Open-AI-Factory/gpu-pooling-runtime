@@ -1,0 +1,51 @@
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaim
+metadata: {name: RESNET_JOB_NAME-claim, namespace: default}
+spec:
+  devices:
+    requests:
+    - name: gpus
+      exactly:
+        deviceClassName: gpu.nvidia.com
+        allocationMode: ExactCount
+        count: 2
+        selectors:
+        - cel:
+            expression: 'device.attributes["gpu.nvidia.com"].productName == "NVIDIA RTX A6000"'
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: RESNET_JOB_NAME, namespace: default}
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 1800
+  template:
+    spec:
+      restartPolicy: Never
+      resourceClaims: [{name: g, resourceClaimName: RESNET_JOB_NAME-claim}]
+      volumes: [{name: src, configMap: {name: resnet-src}}]
+      containers:
+      - name: train
+        image: pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
+        env:
+        - {name: NCCL_P2P_DISABLE, value: "P2P_VAL"}
+        - {name: NCCL_SHM_DISABLE, value: "SHM_VAL"}
+        - {name: NUMA_BIND,        value: "NUMA_VAL"}
+        - {name: STEPS,            value: "30"}
+        - {name: BATCH_SIZE,       value: "32"}
+        - {name: NCCL_DEBUG,       value: "WARN"}
+        command: ["bash","-lc"]
+        args:
+        - |
+          set -e
+          echo "--- 이 컨테이너가 받은 GPU ---"
+          nvidia-smi --query-gpu=index,uuid,name --format=csv,noheader
+          pip install -q torchvision 2>/dev/null || true
+          BIND=""
+          if [ "$NUMA_BIND" != "none" ]; then
+            command -v numactl >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq numactl) >/dev/null 2>&1
+            BIND="numactl --cpunodebind=$NUMA_BIND --membind=$NUMA_BIND"
+          fi
+          $BIND torchrun --nproc_per_node=2 --nnodes=1 /src/resnet_ddp.py
+        volumeMounts: [{name: src, mountPath: /src}]
+        resources: {claims: [{name: g}]}

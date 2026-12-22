@@ -1,0 +1,50 @@
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaim
+metadata: {name: VLLM_JOB-claim, namespace: default}
+spec:
+  devices:
+    requests:
+    - name: gpus
+      exactly:
+        deviceClassName: gpu.nvidia.com
+        allocationMode: ExactCount
+        count: GPU_COUNT
+        selectors:
+        - cel:
+            expression: 'device.attributes["gpu.nvidia.com"].productName == "NVIDIA RTX A6000"'
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: VLLM_JOB, namespace: default}
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      resourceClaims: [{name: g, resourceClaimName: VLLM_JOB-claim}]
+      volumes:
+      - {name: src, configMap: {name: vllm-src}}
+      - {name: hfcache, hostPath: {path: /var/lib/hf-cache, type: DirectoryOrCreate}}
+      - {name: shm, emptyDir: {medium: Memory, sizeLimit: 8Gi}}
+      containers:
+      - name: bench
+        image: vllm/vllm-openai:v0.6.6.post1
+        env:
+        - {name: TP,               value: "TP_VAL"}
+        - {name: NCCL_P2P_DISABLE, value: "P2P_VAL"}
+        - {name: NCCL_SHM_DISABLE, value: "SHM_VAL"}
+        - {name: HF_HOME,          value: "/hfcache"}
+        - {name: NUM_PROMPTS,      value: "64"}
+        - {name: VLLM_WORKER_MULTIPROC_METHOD, value: "fork"}
+        command: ["bash","-lc"]
+        args:
+        - |
+          set -e
+          echo "--- 받은 GPU ---"; nvidia-smi --query-gpu=index,uuid,name --format=csv,noheader
+          python3 /src/vllm_bench.py
+        volumeMounts:
+        - {name: src, mountPath: /src}
+        - {name: hfcache, mountPath: /hfcache}
+        - {name: shm, mountPath: /dev/shm}
+        resources: {claims: [{name: g}]}
